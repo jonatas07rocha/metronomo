@@ -3,141 +3,189 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Metrônomo Pro | Studio Precision</title>
+    <title>Metrônomo Pro | Precision Engine</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
     <style>
         :root {
-            --bg: #0f172a;
-            --surface: #1e293b;
-            --primary: #38bdf8;
-            --accent: #fbbf24;
-            --danger: #ef4444;
+            --bg: #020617;
+            --surface: #0f172a;
+            --primary: #10b981;
+            --secondary: #1e293b;
+            --border: rgba(16, 185, 129, 0.1);
+        }
+
+        * {
+            font-family: 'Inter', sans-serif !important;
+            -webkit-font-smoothing: antialiased;
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
             background-color: var(--bg);
             color: #f8fafc;
-            overflow-x: hidden;
-            touch-action: manipulation;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
         }
 
-        .glass-panel {
-            background: rgba(30, 41, 59, 0.7);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        #bpm-display {
-            font-size: 8rem;
+        /* BPM Input */
+        #bpm-input {
+            font-size: clamp(5rem, 20vw, 12rem);
             font-weight: 900;
-            letter-spacing: -0.05em;
+            letter-spacing: -0.06em;
             line-height: 1;
-            text-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            text-align: center;
+            width: 100%;
+            outline: none;
+            cursor: text;
         }
 
-        .beat-dot {
-            width: 14px;
-            height: 14px;
-            background-color: #334155;
-            border-radius: 50%;
-            transition: all 0.05s ease-out;
+        /* Timer Input */
+        #timer-input-display {
+            font-size: clamp(2rem, 8vw, 4rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            width: 5.5ch;
+            outline: none;
+            cursor: text;
+            text-align: left;
         }
 
-        .beat-dot.active {
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Visualizador de Pulsação */
+        .beat-indicator {
+            flex: 1;
+            max-width: 12px;
+            height: 32px;
+            background-color: var(--secondary);
+            border-radius: 4px;
+            transition: all 0.1s ease-out;
+        }
+
+        @media (min-width: 640px) {
+            .beat-indicator { height: 48px; max-width: 16px; }
+        }
+
+        .beat-indicator.active {
+            background-color: #f8fafc;
+            box-shadow: 0 0 20px rgba(248, 250, 252, 0.4);
+            transform: scaleY(1.2);
+        }
+
+        .beat-indicator.accent {
             background-color: var(--primary);
-            box-shadow: 0 0 15px var(--primary);
-            transform: scale(1.3);
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.6);
+            transform: scaleY(1.4);
         }
 
-        .beat-dot.accent {
-            background-color: var(--accent);
-            box-shadow: 0 0 15px var(--accent);
-            transform: scale(1.5);
+        .btn-control {
+            background: var(--secondary);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s;
         }
 
-        input[type=range] { -webkit-appearance: none; background: transparent; }
-        input[type=range]::-webkit-slider-runnable-track { height: 6px; background: #334155; border-radius: 3px; }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none; height: 22px; width: 22px;
-            border-radius: 50%; background: var(--primary); cursor: pointer; margin-top: -8px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        .btn-control:hover { 
+            background: #334155; 
+            border-color: var(--primary);
         }
 
-        .btn-tap {
-            animation: pulse-slow 2s infinite;
+        .label-studio {
+            font-size: 0.625rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            color: #64748b;
         }
 
-        @keyframes pulse-slow {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.8; }
+        @media (min-orientation: landscape) {
+            .main-content {
+                flex-direction: row;
+                justify-content: space-around;
+                align-items: center;
+                padding: 2rem;
+            }
+            .controls-group {
+                max-width: 320px;
+            }
+            .display-group {
+                flex: 1;
+            }
         }
-
-        :fullscreen .max-w-md { max-width: 100%; height: 100vh; display: flex; flex-direction: column; justify-content: center; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-4">
+<body>
 
-    <div id="app-container" class="w-full max-w-md glass-panel rounded-[2.5rem] p-8 shadow-2xl relative">
+    <header class="p-4 sm:p-6 flex justify-between items-center bg-slate-950/30 border-b border-white/5">
+        <button id="fullscreen-btn" class="text-slate-600 hover:text-white transition-colors">
+            <i data-lucide="maximize-2" class="w-5 h-5"></i>
+        </button>
+        <div class="flex flex-col items-center">
+            <span class="label-studio mb-1">Precision Gear</span>
+            <h1 class="text-[10px] sm:text-xs font-bold tracking-[0.4em] text-emerald-500 uppercase">Metrônomo Pro</h1>
+        </div>
+        <button id="settings-btn" class="text-slate-600 hover:text-white transition-colors">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+        </button>
+    </header>
+
+    <main class="main-content flex-1 flex flex-col overflow-y-auto landscape:overflow-hidden p-6 sm:p-10">
         
-        <div class="flex justify-between items-center mb-6">
-            <button id="fullscreen-btn" class="text-slate-400 hover:text-white transition-colors">
-                <i class="ph ph-corners-out text-2xl"></i>
-            </button>
-            <h1 class="text-sm font-bold tracking-widest text-slate-500 uppercase">Metrônomo Pro</h1>
-            <button id="settings-btn" class="text-slate-400 hover:text-white transition-colors">
-                <i class="ph ph-gear text-2xl"></i>
-            </button>
-        </div>
-
-        <div class="text-center mb-8">
-            <div id="bpm-display">120</div>
-            <div class="text-slate-500 font-semibold tracking-tighter -mt-2">BPM</div>
+        <section class="display-group text-center mb-8 landscape:mb-0">
+            <div class="relative flex items-center justify-center">
+                <input type="number" id="bpm-input" value="120" min="30" max="300" spellcheck="false" autocomplete="off" inputmode="numeric">
+            </div>
+            <div class="label-studio mt-2 opacity-50">Clique para digitar BPM</div>
             
-            <div id="visual-track" class="flex justify-center gap-4 mt-6 h-6 items-center"></div>
-        </div>
+            <div id="visual-track" class="flex justify-center gap-2 sm:gap-4 mt-8 sm:mt-12 h-16 sm:h-24 items-center max-w-xl mx-auto px-4">
+                <!-- Injetado via JS -->
+            </div>
+        </section>
 
-        <div class="grid grid-cols-3 gap-4 mb-8">
-            <button id="bpm-minus" class="bg-slate-700/50 hover:bg-slate-600 rounded-2xl p-4 transition-all active:scale-95">
-                <i class="ph-bold ph-minus text-xl"></i>
-            </button>
-            <button id="tap-btn" class="bg-amber-500/10 border border-amber-500/20 text-amber-500 font-bold rounded-2xl p-4 hover:bg-amber-500/20 transition-all active:scale-90 uppercase text-xs tracking-widest btn-tap">
-                TAP
-            </button>
-            <button id="bpm-plus" class="bg-slate-700/50 hover:bg-slate-600 rounded-2xl p-4 transition-all active:scale-95">
-                <i class="ph-bold ph-plus text-xl"></i>
-            </button>
-        </div>
-
-        <div class="space-y-6 mb-8">
-            <div class="space-y-2">
-                <div class="flex justify-between text-xs font-bold text-slate-500 uppercase">
-                    <span>Velocidade</span>
-                    <span id="slider-val">120 BPM</span>
-                </div>
-                <input type="range" id="bpm-slider" min="30" max="280" value="120" class="w-full">
+        <section class="controls-group space-y-8">
+            <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                <button id="bpm-minus" class="btn-control rounded-2xl p-4 sm:p-6 flex items-center justify-center">
+                    <i data-lucide="minus" class="w-5 h-5 sm:w-6 sm:h-6 text-slate-400"></i>
+                </button>
+                <button id="tap-btn" class="border border-emerald-500/20 bg-emerald-500/5 text-emerald-500 font-black rounded-2xl p-4 sm:p-6 hover:bg-emerald-500/10 transition-all text-[10px] tracking-widest uppercase">
+                    Tap
+                </button>
+                <button id="bpm-plus" class="btn-control rounded-2xl p-4 sm:p-6 flex items-center justify-center">
+                    <i data-lucide="plus" class="w-5 h-5 sm:w-6 sm:h-6 text-slate-400"></i>
+                </button>
             </div>
 
             <div class="grid grid-cols-2 gap-4">
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Compasso</label>
-                    <select id="time-sig" class="w-full bg-slate-800 border-none rounded-xl p-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
-                        <option value="2">2/4</option>
-                        <option value="3">3/4</option>
-                        <option value="4" selected>4/4</option>
-                        <option value="5">5/4</option>
-                        <option value="6">6/8</option>
-                        <option value="7">7/8</option>
+                    <label class="label-studio ml-1">Fórmula</label>
+                    <select id="time-sig" class="w-full bg-slate-900 border border-white/5 rounded-xl p-3 sm:p-4 text-xs font-bold focus:ring-1 focus:ring-emerald-500 outline-none cursor-pointer text-white appearance-none">
+                        <option value="2">2 / 4</option>
+                        <option value="3">3 / 4</option>
+                        <option value="4" selected>4 / 4</option>
+                        <option value="5">5 / 4</option>
+                        <option value="6">6 / 8</option>
+                        <option value="7">7 / 8</option>
                     </select>
                 </div>
                 <div class="space-y-2">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase">Subdivisão</label>
-                    <select id="subdivision" class="w-full bg-slate-800 border-none rounded-xl p-2 text-sm focus:ring-2 focus:ring-sky-500 outline-none">
+                    <label class="label-studio ml-1">Divisão</label>
+                    <select id="subdivision" class="w-full bg-slate-900 border border-white/5 rounded-xl p-3 sm:p-4 text-xs font-bold focus:ring-1 focus:ring-emerald-500 outline-none cursor-pointer text-white appearance-none">
                         <option value="1">Semínima</option>
                         <option value="2">Colcheia</option>
                         <option value="3">Tercina</option>
@@ -145,46 +193,50 @@
                     </select>
                 </div>
             </div>
+
+            <button id="play-btn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black text-xs sm:text-sm py-6 sm:py-8 rounded-2xl sm:rounded-3xl transition-all shadow-2xl shadow-emerald-500/20 flex items-center justify-center gap-4">
+                <i data-lucide="play" class="w-5 h-5 sm:w-6 sm:h-6 fill-current" id="play-icon"></i>
+                <span id="play-text" class="tracking-[0.4em] uppercase">Iniciar Sessão</span>
+            </button>
+        </section>
+    </main>
+
+    <footer class="bg-slate-950 border-t border-white/5 p-4 sm:px-10 flex flex-col sm:flex-row items-center justify-between gap-6">
+        
+        <div class="flex items-center gap-6">
+            <div class="text-left">
+                <span class="label-studio block leading-none mb-2">Duração (Minutos)</span>
+                <div class="flex items-center gap-3">
+                    <input type="text" id="timer-input-display" value="25:00" spellcheck="false" autocomplete="off">
+                </div>
+            </div>
+            <button id="timer-reset" class="btn-control w-12 h-12 rounded-xl flex items-center justify-center">
+                <i data-lucide="rotate-ccw" class="w-5 h-5 text-slate-500"></i>
+            </button>
         </div>
 
-        <button id="play-btn" class="w-full bg-sky-500 hover:bg-sky-400 text-slate-900 font-extrabold text-xl py-6 rounded-3xl transition-all shadow-lg shadow-sky-500/20 flex items-center justify-center gap-3">
-            <i class="ph-fill ph-play text-2xl"></i>
-            <span>INICIAR</span>
+        <button id="timer-start" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-10 py-4 rounded-xl text-xs tracking-widest uppercase flex items-center gap-3 transition-all border border-white/5">
+            <i data-lucide="timer" class="w-5 h-5 text-emerald-500"></i> <span id="timer-btn-text">Começar</span>
         </button>
 
-        <div class="mt-8 pt-6 border-t border-slate-700/50">
-            <div class="flex justify-between items-center mb-4">
-                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Tempo de Estudo</label>
-                <div id="timer-display" class="text-2xl font-mono font-bold text-amber-500">25:00</div>
-            </div>
-            
-            <div class="flex gap-3">
-                <input type="number" id="timer-input" min="1" max="120" value="25" 
-                       class="w-20 bg-slate-800 border-none rounded-xl p-2 text-center text-sm focus:ring-2 focus:ring-amber-500 outline-none">
-                
-                <button id="timer-start" class="flex-1 bg-slate-700/50 hover:bg-slate-600 rounded-xl py-2 transition-all flex items-center justify-center gap-2 text-xs font-bold">
-                    <i class="ph ph-play"></i> INICIAR
-                </button>
-                
-                <button id="timer-reset" class="bg-slate-800 hover:bg-slate-700 rounded-xl px-4 py-2 transition-all">
-                    <i class="ph ph-arrow-counter-clockwise"></i>
-                </button>
-            </div>
+        <div class="text-slate-700 text-[9px] sm:text-[11px] font-black tracking-[0.3em] uppercase flex items-center gap-3">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i> High-Stability Audio Engine
         </div>
+    </footer>
 
-        <div id="sound-panel" class="hidden mt-6 pt-6 border-t border-slate-700 grid grid-cols-3 gap-2">
-            <button data-sound="wood" class="sound-opt p-2 bg-slate-800 rounded-lg text-[10px] uppercase font-bold text-sky-500 border border-sky-500/50">Madeira</button>
-            <button data-sound="elec" class="sound-opt p-2 bg-slate-800 rounded-lg text-[10px] uppercase font-bold text-slate-500 border border-transparent">808</button>
-            <button data-sound="digital" class="sound-opt p-2 bg-slate-800 rounded-lg text-[10px] uppercase font-bold text-slate-500 border border-transparent">Digital</button>
+    <div id="sound-panel" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-900 border border-emerald-500/20 p-6 rounded-3xl shadow-2xl z-50 w-72 sm:w-80">
+        <h3 class="label-studio mb-6">Timbre do Clique</h3>
+        <div class="grid grid-cols-1 gap-3">
+            <button data-sound="wood" class="sound-opt py-4 bg-slate-800 rounded-xl text-[9px] font-black uppercase text-emerald-500 border border-emerald-500/40">Organic Wood</button>
+            <button data-sound="elec" class="sound-opt py-4 bg-slate-800 rounded-xl text-[9px] font-black uppercase text-slate-500 border border-transparent">Studio 808</button>
+            <button data-sound="digital" class="sound-opt py-4 bg-slate-800 rounded-xl text-[9px] font-black uppercase text-slate-500 border border-transparent">Digital Bit</button>
         </div>
+        <button id="close-settings" class="w-full mt-6 text-slate-500 text-[10px] font-bold uppercase tracking-widest">Fechar</button>
     </div>
 
-    <p class="mt-8 text-slate-500 text-xs font-medium flex items-center gap-2">
-        <i class="ph ph-shield-check text-sky-500"></i> Áudio de Alta Precisão via Web Audio API
-    </p>
-
     <script>
-        // --- Estado Global do Metrônomo ---
+        lucide.createIcons();
+
         const state = {
             bpm: 120,
             isPlaying: false,
@@ -195,41 +247,37 @@
             wakeLock: null
         };
 
-        // --- Estado do Cronômetro ---
         const timerState = {
+            durationMinutes: 25,
             timeLeft: 1500,
             timerId: null,
             isRunning: false
         };
 
-        // --- Configuração de Áudio ---
         const mainClick = new Tone.MembraneSynth({
-            pitchDecay: 0.008,
-            octaves: 2,
-            envelope: { attack: 0.001, decay: 0.1, sustain: 0 }
+            pitchDecay: 0.005,
+            octaves: 1.2,
+            envelope: { attack: 0.001, decay: 0.08, sustain: 0 }
         }).toDestination();
 
         const subClick = new Tone.NoiseSynth({
             noise: { type: 'white' },
-            envelope: { attack: 0.001, decay: 0.02, sustain: 0 }
+            envelope: { attack: 0.001, decay: 0.015, sustain: 0 }
         }).toDestination();
-        subClick.volume.value = -12;
+        subClick.volume.value = -24;
 
         const sounds = {
-            wood: { accent: 1200, normal: 800, sub: 1600 },
-            elec: { accent: 150, normal: 100, sub: 3000 },
-            digital: { accent: 2500, normal: 2000, sub: 4000 }
+            wood: { accent: 1000, normal: 700 },
+            elec: { accent: 150, normal: 100 },
+            digital: { accent: 2400, normal: 1900 }
         };
 
-        // --- Elementos do DOM ---
         const dom = {
-            bpmDisplay: document.getElementById('bpm-display'),
-            bpmSlider: document.getElementById('bpm-slider'),
-            sliderVal: document.getElementById('slider-val'),
+            bpmInput: document.getElementById('bpm-input'),
             visualTrack: document.getElementById('visual-track'),
             playBtn: document.getElementById('play-btn'),
-            playIcon: document.querySelector('#play-btn i'),
-            playText: document.querySelector('#play-btn span'),
+            playText: document.getElementById('play-text'),
+            playIcon: document.getElementById('play-icon'),
             tapBtn: document.getElementById('tap-btn'),
             bpmPlus: document.getElementById('bpm-plus'),
             bpmMinus: document.getElementById('bpm-minus'),
@@ -238,22 +286,22 @@
             fullscreenBtn: document.getElementById('fullscreen-btn'),
             settingsBtn: document.getElementById('settings-btn'),
             soundPanel: document.getElementById('sound-panel'),
+            closeSettings: document.getElementById('close-settings'),
             soundOpts: document.querySelectorAll('.sound-opt'),
-            timerDisplay: document.getElementById('timer-display'),
-            timerInput: document.getElementById('timer-input'),
+            timerInput: document.getElementById('timer-input-display'),
             timerStart: document.getElementById('timer-start'),
-            timerReset: document.getElementById('timer-reset')
+            timerReset: document.getElementById('timer-reset'),
+            timerBtnText: document.getElementById('timer-btn-text')
         };
 
-        // --- Lógica do Metrônomo ---
         let beatCounter = 0;
 
         function renderTrack() {
             dom.visualTrack.innerHTML = '';
             for (let i = 0; i < state.beatsPerMeasure; i++) {
-                const dot = document.createElement('div');
-                dot.className = 'beat-dot';
-                dom.visualTrack.appendChild(dot);
+                const bar = document.createElement('div');
+                bar.className = 'beat-indicator';
+                dom.visualTrack.appendChild(bar);
             }
         }
 
@@ -270,10 +318,10 @@
                 mainClick.triggerAttackRelease(freq, "32n", time);
                 
                 Tone.Draw.schedule(() => {
-                    const dots = dom.visualTrack.children;
-                    if (!dots[mainBeatIdx]) return;
-                    Array.from(dots).forEach(d => d.className = 'beat-dot');
-                    dots[mainBeatIdx].classList.add(isFirstBeat ? 'accent' : 'active');
+                    const bars = dom.visualTrack.children;
+                    if (!bars[mainBeatIdx]) return;
+                    Array.from(bars).forEach(b => b.className = 'beat-indicator');
+                    bars[mainBeatIdx].classList.add(isFirstBeat ? 'accent' : 'active');
                 }, time);
             } else {
                 subClick.triggerAttackRelease("32n", time);
@@ -286,9 +334,10 @@
                 Tone.Transport.stop();
                 Tone.Transport.cancel();
                 state.isPlaying = false;
-                dom.playBtn.classList.replace('bg-red-500', 'bg-sky-500');
-                dom.playIcon.className = 'ph-fill ph-play text-2xl';
-                dom.playText.innerText = 'INICIAR';
+                dom.playBtn.classList.replace('bg-red-500', 'bg-emerald-500');
+                dom.playBtn.classList.replace('text-white', 'text-emerald-950');
+                dom.playText.innerText = 'Iniciar Sessão';
+                dom.playIcon.setAttribute('data-lucide', 'play');
                 releaseWakeLock();
             } else {
                 await Tone.start();
@@ -300,46 +349,31 @@
                 Tone.Transport.scheduleRepeat((time) => playStep(time), interval);
                 Tone.Transport.start();
                 state.isPlaying = true;
-                dom.playBtn.classList.replace('bg-sky-500', 'bg-red-500');
-                dom.playIcon.className = 'ph-fill ph-stop text-2xl';
-                dom.playText.innerText = 'PARAR';
+                dom.playBtn.classList.replace('bg-emerald-500', 'bg-red-500');
+                dom.playBtn.classList.replace('text-emerald-950', 'text-white');
+                dom.playText.innerText = 'Parar Áudio';
+                dom.playIcon.setAttribute('data-lucide', 'square');
+
+                // Vínculo: Se o temporizador não estiver rodando, inicia-o
+                if (!timerState.isRunning) {
+                    toggleTimer(true);
+                }
             }
+            lucide.createIcons();
         }
 
-        // --- Lógica do Cronômetro ---
-        function updateTimerDisplay() {
-            const mins = Math.floor(timerState.timeLeft / 60);
-            const secs = timerState.timeLeft % 60;
-            dom.timerDisplay.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        }
-
-        function toggleTimer() {
-            if (timerState.isRunning) {
-                clearInterval(timerState.timerId);
-                dom.timerStart.innerHTML = '<i class="ph ph-play"></i> INICIAR';
-            } else {
-                if (timerState.timeLeft <= 0) timerState.timeLeft = dom.timerInput.value * 60;
-                timerState.timerId = setInterval(() => {
-                    timerState.timeLeft--;
-                    updateTimerDisplay();
-                    if (timerState.timeLeft <= 0) {
-                        clearInterval(timerState.timerId);
-                        timerState.isRunning = false;
-                        dom.timerStart.innerHTML = '<i class="ph ph-play"></i> INICIAR';
-                    }
-                }, 1000);
-                dom.timerStart.innerHTML = '<i class="ph ph-pause"></i> PAUSAR';
+        function updateBPM(val, commit = false) {
+            if (val === '') return;
+            let n = parseInt(val);
+            if (isNaN(n)) return;
+            if (commit) {
+                n = Math.max(30, Math.min(300, n));
+                dom.bpmInput.value = n;
             }
-            timerState.isRunning = !timerState.isRunning;
-        }
-
-        // --- Auxiliares ---
-        function updateBPM(val) {
-            state.bpm = Math.max(30, Math.min(280, parseInt(val)));
-            dom.bpmDisplay.innerText = state.bpm;
-            dom.sliderVal.innerText = `${state.bpm} BPM`;
-            dom.bpmSlider.value = state.bpm;
-            Tone.Transport.bpm.value = state.bpm;
+            if (n >= 1 && n <= 999) {
+                state.bpm = Math.min(n, 300);
+                Tone.Transport.bpm.value = state.bpm;
+            }
         }
 
         function handleTap() {
@@ -352,10 +386,61 @@
                     diffs.push(state.tapTimes[i] - state.tapTimes[i-1]);
                 }
                 const avg = diffs.reduce((a, b) => a + b) / diffs.length;
-                updateBPM(Math.round(60000 / avg));
+                updateBPM(Math.round(60000 / avg), true);
             }
-            dom.tapBtn.classList.add('bg-amber-500/40');
-            setTimeout(() => dom.tapBtn.classList.remove('bg-amber-500/40'), 100);
+        }
+
+        // --- Lógica de Temporizador ---
+
+        function toggleTimer(forceStart = false) {
+            if (timerState.isRunning && !forceStart) {
+                clearInterval(timerState.timerId);
+                timerState.isRunning = false;
+                dom.timerBtnText.innerText = 'Começar';
+            } else if (!timerState.isRunning) {
+                timerState.isRunning = true;
+                dom.timerBtnText.innerText = 'Pausar';
+                timerState.timerId = setInterval(() => {
+                    if (timerState.timeLeft > 0) {
+                        timerState.timeLeft--;
+                        updateTimerDisplay();
+                    } else {
+                        clearInterval(timerState.timerId);
+                        timerState.isRunning = false;
+                        dom.timerBtnText.innerText = 'Começar';
+                        // Feedback visual opcional quando termina
+                        dom.timerInput.classList.add('text-emerald-500');
+                        setTimeout(() => dom.timerInput.classList.remove('text-emerald-500'), 2000);
+                    }
+                }, 1000);
+            }
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerState.timeLeft / 60);
+            const secs = timerState.timeLeft % 60;
+            // Atualiza apenas se o usuário não estiver editando (focado)
+            if (document.activeElement !== dom.timerInput) {
+                dom.timerInput.value = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+        }
+
+        function parseTimerInput(val) {
+            // Formatos aceitos: "MM", "MM:SS"
+            let minutes = 25;
+            let seconds = 0;
+
+            if (val.includes(':')) {
+                const parts = val.split(':');
+                minutes = parseInt(parts[0]) || 0;
+                seconds = parseInt(parts[1]) || 0;
+            } else {
+                minutes = parseInt(val) || 25;
+            }
+
+            timerState.durationMinutes = minutes;
+            timerState.timeLeft = (minutes * 60) + seconds;
+            updateTimerDisplay();
         }
 
         async function requestWakeLock() {
@@ -368,13 +453,31 @@
             if (state.wakeLock) { state.wakeLock.release().then(() => state.wakeLock = null); }
         }
 
-        // --- Event Listeners ---
+        // Listeners
+        dom.bpmInput.addEventListener('input', (e) => updateBPM(e.target.value));
+        dom.bpmInput.addEventListener('focus', () => dom.bpmInput.select());
+        dom.bpmInput.addEventListener('blur', (e) => updateBPM(e.target.value, true));
+        dom.bpmInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') dom.bpmInput.blur();
+        });
+
+        // Timer Input Listeners
+        dom.timerInput.addEventListener('focus', () => dom.timerInput.select());
+        dom.timerInput.addEventListener('blur', (e) => parseTimerInput(e.target.value));
+        dom.timerInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') dom.timerInput.blur();
+        });
+
+        dom.bpmPlus.addEventListener('click', () => updateBPM(state.bpm + 1, true));
+        dom.bpmMinus.addEventListener('click', () => updateBPM(state.bpm - 1, true));
         dom.playBtn.addEventListener('click', togglePlay);
-        dom.bpmSlider.addEventListener('input', (e) => updateBPM(e.target.value));
-        dom.bpmPlus.addEventListener('click', () => updateBPM(state.bpm + 1));
-        dom.bpmMinus.addEventListener('click', () => updateBPM(state.bpm - 1));
         dom.tapBtn.addEventListener('click', handleTap);
-        dom.timeSig.addEventListener('change', (e) => { state.beatsPerMeasure = parseInt(e.target.value); renderTrack(); });
+        
+        dom.timeSig.addEventListener('change', (e) => { 
+            state.beatsPerMeasure = parseInt(e.target.value); 
+            renderTrack(); 
+        });
+        
         dom.subdivision.addEventListener('change', (e) => {
             state.subdivision = parseInt(e.target.value);
             if (state.isPlaying) togglePlay().then(togglePlay);
@@ -383,48 +486,45 @@
         dom.fullscreenBtn.addEventListener('click', () => {
             if (!document.fullscreenElement) {
                 document.documentElement.requestFullscreen();
-                dom.fullscreenBtn.innerHTML = '<i class="ph ph-corners-in text-2xl"></i>';
             } else {
                 document.exitFullscreen();
-                dom.fullscreenBtn.innerHTML = '<i class="ph ph-corners-out text-2xl"></i>';
             }
         });
 
-        dom.settingsBtn.addEventListener('click', () => dom.soundPanel.classList.toggle('hidden'));
+        dom.settingsBtn.addEventListener('click', () => dom.soundPanel.classList.remove('hidden'));
+        dom.closeSettings.addEventListener('click', () => dom.soundPanel.classList.add('hidden'));
 
         dom.soundOpts.forEach(opt => {
             opt.addEventListener('click', () => {
                 state.currentSound = opt.dataset.sound;
                 dom.soundOpts.forEach(o => {
-                    o.classList.remove('text-sky-500', 'border-sky-500/50');
+                    o.classList.remove('text-emerald-500', 'border-emerald-500/40');
                     o.classList.add('text-slate-500', 'border-transparent');
                 });
-                opt.classList.add('text-sky-500', 'border-sky-500/50');
+                opt.classList.add('text-emerald-500', 'border-emerald-500/40');
                 opt.classList.remove('text-slate-500', 'border-transparent');
+                dom.soundPanel.classList.add('hidden');
             });
         });
 
-        dom.timerStart.addEventListener('click', toggleTimer);
+        dom.timerStart.addEventListener('click', () => toggleTimer());
         dom.timerReset.addEventListener('click', () => {
             clearInterval(timerState.timerId);
             timerState.isRunning = false;
-            timerState.timeLeft = dom.timerInput.value * 60;
+            timerState.timeLeft = timerState.durationMinutes * 60;
             updateTimerDisplay();
-            dom.timerStart.innerHTML = '<i class="ph ph-play"></i> INICIAR';
-        });
-        dom.timerInput.addEventListener('change', () => {
-            if (!timerState.isRunning) {
-                timerState.timeLeft = dom.timerInput.value * 60;
-                updateTimerDisplay();
-            }
+            dom.timerBtnText.innerText = 'Começar';
         });
 
         window.addEventListener('keydown', (e) => {
-            if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-            if (e.code === 'KeyT') handleTap();
+            if (e.code === 'Space' && document.activeElement !== dom.bpmInput && document.activeElement !== dom.timerInput) { 
+                e.preventDefault(); 
+                togglePlay(); 
+            }
         });
 
         renderTrack();
+        updateTimerDisplay();
     </script>
 </body>
 </html>
